@@ -1,0 +1,7 @@
+{
+  "name": "aws-counter-app",
+  "version": "1.0.0",
+  "workspaces": [
+    "aws/lambda/*"
+  ]
+}

@@ -1,0 +1,132 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AWS Counter App
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: nodejs22.x
+    Environment:
+      Variables:
+        COUNTER_TABLE_NAME: CounterTable
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: 1
+    Tracing: Active
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,OPTIONS'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+      AllowOrigin: "'*'"
+
+Resources:
+  # Comment it out if already exists and persistence of state is needed
+  CounterTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+        TableName: CounterTable
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
+
+  GetCounterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambda/get-counter/
+      Handler: index.handler
+      Description: Get counter value
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: CounterTable
+      Events:
+        GetCounter:
+          Type: Api
+          Properties:
+            Path: /counter
+            Method: get
+
+  IncrementCounterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambda/increment-counter/
+      Handler: index.handler
+      Description: Increment counter
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: CounterTable
+      Events:
+        IncrementCounter:
+          Type: Api
+          Properties:
+            Path: /increment-counter
+            Method: post
+
+  ResetCounterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../lambda/reset-counter/
+      Handler: index.handler
+      Description: Reset counter
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: CounterTable
+      Events:
+        ResetCounter:
+          Type: Api
+          Properties:
+            Path: /reset-counter
+            Method: post
+
+Outputs:
+  RestApiId:
+    Description: "API ID"
+    Value: !Ref ServerlessRestApi
+    Export:
+      Name: !Sub "${AWS::StackName}-RestApiId"
+  
+  CounterApi:
+    Description: "API Gateway endpoint"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+    Export:
+      Name: !Sub "${AWS::StackName}-CounterApi"
+  
+  CounterEndpoint:
+    Description: "Get counter"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/counter"
+    
+  IncrementEndpoint:
+    Description: "Increment counter"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/increment-counter"
+
+  ResetEndpoint:
+    Description: "Reset counter"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/reset-counter"
+
+  GetCounterFunctionArn:
+    Description: "Get Counter Function ARN"
+    Value: !GetAtt GetCounterFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-GetCounterFunctionArn"
+      
+  IncrementCounterFunctionArn:
+    Description: "Increment Counter Function ARN"
+    Value: !GetAtt IncrementCounterFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-IncrementCounterFunctionArn"
+
+  ResetCounterFunctionArn:
+    Description: "Reset Counter Function ARN"
+    Value: !GetAtt ResetCounterFunction.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-ResetCounterFunctionArn"
+
+  CounterTableName:
+    Description: "Counter table name"
+    Value: CounterTable
+    Export:
+      Name: !Sub "${AWS::StackName}-CounterTableName"
