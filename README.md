@@ -26,6 +26,26 @@ Minimalist serverless counter application using AWS Lambda, DynamoDB, and S3 wit
 - **Frontend**: Static website on S3
 - **Local Dev**: LocalStack + Docker Compose
 
+### Architecture Flow
+
+```mermaid
+flowchart LR
+  browser["Browser"]
+  apilocal["API Gateway"]
+  lambda["Lambda"]
+  ddblocal["DynamoDB"]
+  s3["S3"]
+  
+  browser -->|"GET /counter"| apilocal
+  browser -->|"POST /increment-counter"| apilocal
+  browser -->|"POST /reset-counter"| apilocal
+  apilocal -->|"get-counter"| lambda
+  apilocal -->|"increment-counter"| lambda
+  apilocal -->|"reset-counter"| lambda
+  lambda -->|"CounterTable"| ddblocal
+  browser -->|"/GET index.html"| s3
+```
+
 ## Database Persistence
 
 To keep DynamoDB data between restarts:
