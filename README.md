@@ -43,7 +43,7 @@ flowchart LR
   apilocal -->|"increment-counter"| lambda
   apilocal -->|"reset-counter"| lambda
   lambda -->|"CounterTable"| ddblocal
-  browser -->|"/GET index.html"| s3
+  browser -->|"GET /index.html"| s3
 ```
 
 ## Database Persistence
